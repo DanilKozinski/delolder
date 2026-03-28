@@ -1,0 +1,51 @@
+#!/bin/bash
+
+if [[ $# < 1 ]]; then
+    echo "Отсутсвует количество дней"
+    exit 1
+fi
+
+VERBOSE=0
+DRY_RUN=0
+DAYS=""
+END_OF_OPTS=0
+dirs=()
+for arg in "$@"; do
+	if [ "$END_OF_OPTS" = 1 ]; then
+		dirs+=("$arg")
+	else
+		if [ "$arg" = "--" ]; then
+			END_OF_OPTS=1
+		elif [ "$arg" = "-v" ]; then
+			VERBOSE=1
+		elif [ "$arg" = "-d" ]; then
+			DRY_RUN=1
+		elif [ "${arg:0:1}" == "-" ]; then
+			echo "Ошибка: неопознанная опция"
+			exit 1
+		elif [ -z "$DAYS" ]; then
+			DAYS="$arg"
+		else
+			dirs+=("$arg")
+		fi
+	fi
+done
+if ! [[ "$DAYS" =~ ^[0-9]+$ ]]; then
+    echo "Ошибка: Количество дней должно быть числом"
+    exit 1
+fi
+if [ "$DRY_RUN" = 1 ]; then
+	echo "Список файлов, которые были бы удалёны, если бы не -d:"
+	for dir in "${dirs[@]}"; do
+		find "$dir" -type f -mtime +"$DAYS" -print
+	done
+elif [ "$VERBOSE" = 1 ]; then
+	echo "Список файлов, который были удалены в результате работы программы:"
+        for dir in "${dirs[@]}"; do
+                find "$dir" -type f -mtime +"$DAYS" -print -delete
+	done
+else
+	for dir in "${dirs[@]}"; do
+                find "$dir" -mtime -type f +"$DAYS" -delete
+	done
+fi
